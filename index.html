@@ -1362,22 +1362,22 @@ async function getArtwork(){
 </script>
 <script>
 // Public sample only. This code is never authoritative on the server.
-const samples={DEMO76:['Referee','PLUP-Ref-0076'],DEMO01:['Athlete','PLUP-Ath-001'],DEMO02:['Athlete','PLUP-Ath-002']};
+const samples={'PLUP-REF-0077':['Referee','PLUP-Ref-0077'],'PLUP-ATH-001':['Athlete','PLUP-Ath-001'],'PLUP-ATH-002':['Athlete','PLUP-Ath-002']};
 function demo(action,x){
- const id=x.id,read=k=>JSON.parse(localStorage.getItem('plup:'+k)||'null'),save=(k,v)=>localStorage.setItem('plup:'+k,JSON.stringify(v)),rand=()=>crypto.randomUUID().replaceAll('-',''),now=()=>new Date().toISOString(),deny=s=>{throw Error(s)};
+ const id=String(x.id||'').toUpperCase(),read=k=>JSON.parse(localStorage.getItem('plup:'+k)||'null'),save=(k,v)=>localStorage.setItem('plup:'+k,JSON.stringify(v)),rand=()=>crypto.randomUUID().replaceAll('-',''),now=()=>new Date().toISOString(),deny=s=>{throw Error(s)};
  if(action==='verify'){for(let k of Object.keys(samples)){let r=read(k);if(r&&r.qr===x.qr)return cardStatus(r)}deny('UNKNOWN')}
  if(action==='download'){let r=read(id);if(!r||r.code!==x.code)deny('DENIED');return r}
  if(['check','order'].includes(action)){
- if(id==='OLD75')deny('DUPLICATE');if(!Object.hasOwn(samples,id))deny('UNKNOWN');if(read(id))deny('DUPLICATE');
- const [role,card]=samples[id];if(action==='check')return {role};
- let oid=rand();save(oid,{...fields(x),accepted:now(),id,role,card});return {oid,fee:400}
+ if(id==='PLUP-REF-0075')deny('DUPLICATE');if(!Object.hasOwn(samples,id))deny('UNKNOWN');if(read(id))deny('DUPLICATE');
+ const [role,card]=samples[id];if(action==='check')return {role,id:card};
+ let oid=rand();save(oid,{...fields(x),accepted:now(),id:card,role,card});return {oid,fee:400}
  }
  let r=read(x.oid);if(!r)deny('DENIED');
  if(action==='pay'){if(!x.success){localStorage.removeItem('plup:'+x.oid);return {paid:false}}r.paid=now();r.payment='TEST-'+rand().slice(0,16);save(x.oid,r);return {paid:true}}
- if(!r.paid)deny('UNPAID');if(read(r.id))deny('DUPLICATE');
+ if(!r.paid)deny('UNPAID');if(read(r.id.toUpperCase()))deny('DUPLICATE');
  Object.assign(r,dates(now()),{code:rand().slice(0,24),qr:rand()});
  r.pdf=render(r,false,location.href.split(/[?#]/)[0]+'?verify='+r.qr,QRCode,artwork);r.receipt=render(r,true);delete r.photo;
- save(r.id,r);localStorage.removeItem('plup:'+x.oid);return r
+ save(r.id.toUpperCase(),r);localStorage.removeItem('plup:'+x.oid);return r
 }
 
 // Offline Excel writer. Only finished sample records belong in the local report.
@@ -1438,7 +1438,7 @@ function bind(k,fn,submit=false){
 }
 const action=(k,v)=>'<button type="button" id="'+k+'">'+v+'</button>',next=v=>'<div class="actions"><button type="submit">'+v+' →</button></div>',input=(k,v,a='')=>'<label>'+v+'<input name="'+k+'" required '+a+'></label>',select=(k,v,items)=>'<label>'+v+'<select required name="'+k+'"><option value="">'+t('Select','चुनें')+'</option>'+items.map(x=>'<option>'+x+'</option>').join('')+'</select></label>',title=(n,v)=>'<span class="step">'+n+'</span><h2>'+v+'</h2>',list=rows=>'<dl>'+rows.map(([a,b])=>'<dt>'+a+'</dt><dd>'+esc(b)+'</dd>').join('')+'</dl>';
 const contact=()=>cfg.contact?'<a href="mailto:'+esc(cfg.contact)+'">'+t('Contact us','संपर्क करें')+'</a>':t('Contact your district association for corrections or lost codes.','सुधार या खोए हुए कोड के लिए जिला संघ से संपर्क करें।');
-const reg=()=>input('id',t('Registered ID','पंजीकरण आईडी'),'maxlength="48" pattern="[a-zA-Z0-9_\\-]{2,48}" placeholder="e.g. DEMO76" autocomplete="off"');
+const reg=()=>input('id',t('Registered ID','पंजीकरण आईडी'),'maxlength="48" pattern="[a-zA-Z0-9_\\-]{2,48}" placeholder="e.g. PLUP-Ref-0077" autocomplete="off"');
 function base(){
  document.documentElement.lang=hi?'hi':'en';$('lang').textContent=t('हिन्दी','English');
  $('badge').textContent=local?t('Local demo · Sample data only','स्थानीय डेमो · केवल नमूना डेटा'):t('Test mode · No real charges','टेस्ट मोड · कोई वास्तविक भुगतान नहीं');
@@ -1475,11 +1475,11 @@ function page(k){
  let again=k==='again';
  s.innerHTML=title(again?t('Free service','निःशुल्क'):t('01 / 04 · Eligibility','01 / 04 · पात्रता'),again?t('Get your documents','अपने दस्तावेज़ प्राप्त करें'):t('Verify your registration','पंजीकरण सत्यापित करें'))+'<p>'+(again?t('Use the private code shown when your card was issued.','कार्ड जारी होने पर मिला निजी कोड भरें।'):t('Your category is taken from the association register.','श्रेणी संघ के रिकॉर्ड से ली जाएगी।'))+'</p><form id="find">'+reg()+(again?input('code',t('Private download code','निजी डाउनलोड कोड'),'autocomplete="off" maxlength="40"'):'')+next(again?t('Access downloads','डाउनलोड खोलें'):t('Verify ID','आईडी सत्यापित करें'))+'</form>'+
  (!again?'<div class="hint">'+t('₹400 issuance fee · Valid for 4 years','₹400 शुल्क · 4 वर्ष की वैधता')+'</div>':'')+
- (local&&!again?'<small>'+t('Try sample IDs. Use fictional details only. Demo records stay in this browser.','नमूना आईडी आज़माएँ। काल्पनिक विवरण ही भरें। रिकॉर्ड इसी ब्राउज़र में रहेंगे।')+'</small><div class="hint">'+['DEMO76','DEMO01','DEMO02'].map(v=>action(v,v)).join('')+'</div>'+action('exportDemo',t('Export generated cards (.xlsx)','जारी कार्ड की एक्सेल रिपोर्ट (.xlsx)'))+'<small>'+t('Only cards generated in this browser on this site.','केवल इस ब्राउज़र में इस साइट पर बने कार्ड।')+'</small><br><br>'+action('erase',t('Clear local sample records','डेमो रिकॉर्ड हटाएँ')):'')+
+ (local&&!again?'<small>'+t('Try sample IDs. Use fictional details only. Demo records stay in this browser.','नमूना आईडी आज़माएँ। काल्पनिक विवरण ही भरें। रिकॉर्ड इसी ब्राउज़र में रहेंगे।')+'</small><div class="hint">'+['PLUP-Ref-0077','PLUP-Ath-001','PLUP-Ath-002'].map(v=>action(v,v)).join('')+'</div>'+action('exportDemo',t('Export generated cards (.xlsx)','जारी कार्ड की एक्सेल रिपोर्ट (.xlsx)'))+'<small>'+t('Only cards generated in this browser on this site.','केवल इस ब्राउज़र में इस साइट पर बने कार्ड।')+'</small><br><br>'+action('erase',t('Clear local sample records','डेमो रिकॉर्ड हटाएँ')):'')+
  (oid&&!again?'<div class="actions">'+action('resume',t('Resume checkout','भुगतान फिर खोलें'))+'</div>':'');
  if($('resume'))$('resume').onclick=()=>page('pay');
- if($('erase')){$('exportDemo').onclick=exportDemo;$('erase').onclick=()=>{if(confirm(t('Remove all local demo cards?','सभी डेमो कार्ड हटाएँ?'))){for(let key of Object.keys(localStorage))if(key.startsWith('plup:'))localStorage.removeItem(key);sessionStorage.removeItem('plup-order');sessionStorage.removeItem('plup-result');location.reload()}};for(let v of ['DEMO76','DEMO01','DEMO02'])$(v).onclick=()=>$('find').elements.id.value=v}
- bind('find',async f=>{id=f.elements.id.value.trim().toUpperCase();if(again)return result(await call('download',{id,code:f.elements.code.value.trim()}));role=(await call('check',{id})).role;page('form')},true)
+ if($('erase')){$('exportDemo').onclick=exportDemo;$('erase').onclick=()=>{if(confirm(t('Remove all local demo cards?','सभी डेमो कार्ड हटाएँ?'))){for(let key of Object.keys(localStorage))if(key.startsWith('plup:'))localStorage.removeItem(key);sessionStorage.removeItem('plup-order');sessionStorage.removeItem('plup-result');location.reload()}};for(let v of ['PLUP-Ref-0077','PLUP-Ath-001','PLUP-Ath-002'])$(v).onclick=()=>$('find').elements.id.value=v}
+ bind('find',async f=>{id=f.elements.id.value.trim().toUpperCase();if(again)return result(await call('download',{id,code:f.elements.code.value.trim()}));const member=await call('check',{id});role=member.role;id=member.id;page('form')},true)
  }else if(k==='form'){
  s.innerHTML=title('02 / 04',t('Card details','कार्ड विवरण'))+list([[t('Registered ID','आईडी'),id],[t('Category','श्रेणी'),role]])+'<small>'+t('Use English letters for the printed card.','कार्ड पर छपने वाली जानकारी अंग्रेज़ी में भरें।')+'</small><form id="details">'+input('name',t('Full name','पूरा नाम'),'maxlength="49" minlength="2"')+input('mobile',t('Mobile number (+91)','मोबाइल नंबर (+91)'),'inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10"')+'<div class="row">'+select('district',t('District','जिला'),districts)+select('blood',t('Blood group','रक्त समूह'),blood)+'</div><label>'+t('Full address with PIN','पिन सहित पता')+'<textarea required minlength="8" maxlength="100" name="address" rows="2"></textarea></label><label>'+t('Portrait · JPG, PNG, WebP up to 5 MB','फोटो · JPG, PNG, WebP अधिकतम 5 MB')+'<input id="portrait" type="file" accept="image/jpeg,image/png,image/webp"></label><img id="face" alt="Portrait"><label class="check"><input type="checkbox" required name="accept"><span>'+t('I confirm my details are correct and accept the full ₹400 reissue fee for errors I supply.','विवरण सही हैं। मेरी गलती के कारण नया कार्ड बनवाने पर ₹400 फिर देने की शर्त स्वीकार है।')+' <button type="button" class="link" id="tnc">'+t('Declaration & terms','घोषणा और शर्तें')+'</button></span></label>'+next(t('Review details','विवरण जाँचें'))+'</form>';
  let f=$('details');for(let key of ['name','mobile','district','blood','address'])f.elements[key].value=draft[key]||'';f.elements.accept.checked=!!draft.accept;
